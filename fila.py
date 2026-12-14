@@ -1,4 +1,3 @@
-
 class Atendimento:
     def __init__(self, senha, nome, servico):
         self.senha = senha
@@ -12,16 +11,14 @@ class Fila:
         self.inicio = None  
         self.fim = None     
         self.tamanho = 0
-        self.proxima_senha = 1
         self.atendidos = 0
 
     def esta_vazia(self):
         return self.inicio is None
 
-
-    def enfileirar(self, nome, servico):
-        novo = Atendimento(self.proxima_senha, nome, servico)
-        self.proxima_senha = self.proxima_senha + 1
+    
+    def enfileirar(self, senha, nome, servico):
+        novo = Atendimento(senha, nome, servico)
 
         if self.esta_vazia():
             self.inicio = novo
@@ -32,7 +29,7 @@ class Fila:
         self.tamanho = self.tamanho + 1
         return novo
 
-
+    
     def desenfileirar(self):
         if self.esta_vazia():
             return None
@@ -40,14 +37,14 @@ class Fila:
         removido = self.inicio
         self.inicio = removido.proximo
 
-        if self.inicio is None: 
+        if self.inicio is None:  
             self.fim = None
 
         self.tamanho = self.tamanho - 1
         self.atendidos = self.atendidos + 1
         return removido
 
-    
+
     def proximo(self):
         return self.inicio
 
@@ -63,14 +60,16 @@ class Fila:
 
 def menu():
     nome_local = "Barbearia do Zé"
-    fila = Fila()
+    fila_prioritaria = Fila()
+    fila_normal = Fila()
+    proxima_senha = 1
 
     while True:
         print("\n=== " + nome_local + " - FILA DE ATENDIMENTO ===")
         print("1 - Registrar chegada")
         print("2 - Chamar próximo")
         print("3 - Ver próximo (sem remover)")
-        print("4 - Listar fila")
+        print("4 - Listar filas")
         print("5 - Resumo do dia")
         print("0 - Sair")
         opcao = input("Escolha: ")
@@ -78,36 +77,58 @@ def menu():
         if opcao == "1":
             nome = input("Nome do cliente: ")
             servico = input("Serviço desejado: ")
+            print("Prioritário = idoso, gestante, criança no colo ou PCDs (Pessoas com Deficiência).")
+            prioritario = input("O cliente é prioritário? (sim/não): ")
+
             if nome == "" or servico == "":
                 print("Nome e serviço não podem ser vazios.")
+            elif prioritario != "sim" and prioritario != "não":
+                print("Responda apenas sim ou não.")
             else:
-                cliente = fila.enfileirar(nome, servico)
-                print("Entrou na fila: Senha", cliente.senha, "-", cliente.nome)
+                if prioritario == "sim":
+                    cliente = fila_prioritaria.enfileirar(proxima_senha, nome, servico)
+                    tipo = "prioritária"
+                else:
+                    cliente = fila_normal.enfileirar(proxima_senha, nome, servico)
+                    tipo = "normal"
+                proxima_senha = proxima_senha + 1
+                print("Entrou na fila " + tipo + ": Senha", cliente.senha, "-", cliente.nome)
 
         elif opcao == "2":
-            cliente = fila.desenfileirar()
-            if cliente is None:
-                print("Fila vazia.")
+            if fila_prioritaria.tamanho > 0:
+                cliente = fila_prioritaria.desenfileirar()
+                tipo = "prioritária"
             else:
-                print("Atendendo: Senha", cliente.senha, "-", cliente.nome, "-", cliente.servico)
+                cliente = fila_normal.desenfileirar()
+                tipo = "normal"
+
+            if cliente is None:
+                print("As duas filas estão vazias.")
+            else:
+                print("Atendendo (fila " + tipo + "): Senha", cliente.senha, "-", cliente.nome, "-", cliente.servico)
 
         elif opcao == "3":
-            cliente = fila.proximo()
-            if cliente is None:
-                print("Fila vazia.")
+            if fila_prioritaria.tamanho > 0:
+                cliente = fila_prioritaria.proximo()
+                tipo = "prioritária"
             else:
-                print("Próximo: Senha", cliente.senha, "-", cliente.nome, "-", cliente.servico)
+                cliente = fila_normal.proximo()
+                tipo = "normal"
+
+            if cliente is None:
+                print("As duas filas estão vazias.")
+            else:
+                print("Próximo (fila " + tipo + "): Senha", cliente.senha, "-", cliente.nome, "-", cliente.servico)
 
         elif opcao == "4":
-            if fila.esta_vazia():
-                print("Fila vazia.")
-            else:
-                print(fila.tamanho, "na fila:")
-                fila.listar()
+            print("Fila prioritária:", fila_prioritaria.tamanho)
+            fila_prioritaria.listar()
+            print("Fila normal:", fila_normal.tamanho)
+            fila_normal.listar()
 
         elif opcao == "5":
-            print("Aguardando:", fila.tamanho)
-            print("Já atendidos:", fila.atendidos)
+            print("Aguardando - prioritária:", fila_prioritaria.tamanho, "| normal:", fila_normal.tamanho)
+            print("Já atendidos - prioritária:", fila_prioritaria.atendidos, "| normal:", fila_normal.atendidos)
 
         elif opcao == "0":
             print("Encerrando.")
